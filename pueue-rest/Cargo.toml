@@ -1,0 +1,27 @@
+[package]
+name = "pueue-rest"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "REST API sidecar for the pueue task queue daemon"
+publish = false
+
+[dependencies]
+pueue-lib = { path = "../pueue_lib", default-features = false, features = ["client", "network", "settings"] }
+axum = "0.8"
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "signal"] }
+serde = { workspace = true }
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+color-eyre.workspace = true
+thiserror = "1"
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+snap = { workspace = true }
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tempfile = "3"
+assert_cmd = "2"
+pueue = { path = "../pueue" }
+serde_yaml = { workspace = true }

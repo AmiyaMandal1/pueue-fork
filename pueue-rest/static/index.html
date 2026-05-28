@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pueue · dashboard</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f9;
+    --surface: #ffffff;
+    --surface-2: #f0f0f4;
+    --text: #1a1a1f;
+    --muted: #6b6b75;
+    --border: #e3e3eb;
+    --shadow: 0 1px 2px rgba(15,17,26,.04), 0 8px 24px rgba(15,17,26,.06);
+    --accent: #5b6cff;
+    --accent-strong: #4754d6;
+    --danger: #e0455a;
+    --warn: #d68500;
+    --ok: #3da556;
+    --info: #1a8fcb;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1014;
+      --surface: #16171d;
+      --surface-2: #1c1e26;
+      --text: #ececf1;
+      --muted: #8a8c98;
+      --border: #25272f;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
+      --accent: #7d8bff;
+      --accent-strong: #9aa4ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 14px/1.5 var(--font);
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 1.5rem;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  /* Header */
+  header.app {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 1rem;
+  }
+  header.app h1 {
+    margin: 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -.02em;
+  }
+  header.app h1 .sub { color: var(--muted); font-weight: 400; margin-left: .4rem; }
+  header.app .meta { color: var(--muted); font-size: 12px; }
+  header.app .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok); margin-right: .4rem; box-shadow: 0 0 0 3px rgba(61,165,86,.15);
+  }
+  header.app .dot.bad { background: var(--danger); box-shadow: 0 0 0 3px rgba(224,69,90,.15); }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 1rem; }
+
+  /* Add form */
+  form.add {
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr .8fr 1fr auto;
+    gap: .6rem;
+    align-items: end;
+  }
+  form.add .field { display: flex; flex-direction: column; gap: .25rem; }
+  form.add .field label {
+    font-size: 11px; color: var(--muted); letter-spacing: .04em;
+    text-transform: uppercase; font-weight: 500;
+  }
+  form.add input[type=text], form.add input[type=number] {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: .5rem .65rem;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  form.add input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91,108,255,.18);
+  }
+  form.add .checks { display: flex; gap: .8rem; align-items: center; padding-bottom: .5rem; }
+  form.add .checks label { color: var(--muted); font-size: 13px; display: flex; gap: .35rem; align-items: center; }
+
+  /* Buttons */
+  button, .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: .5rem .85rem;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    cursor: pointer;
+    transition: background .12s, border-color .12s, transform .05s;
+    display: inline-flex; align-items: center; gap: .35rem;
+  }
+  button:hover { background: var(--surface); border-color: var(--muted); }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  button.icon { padding: .35rem .5rem; font-size: 14px; }
+  button.danger { color: var(--danger); }
+  button.danger:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; gap: .6rem; align-items: center;
+    padding: .8rem 1rem; border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+  }
+  .toolbar .spacer { flex: 1; }
+  .toolbar input[type=search] {
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); padding: .4rem .65rem; border-radius: var(--radius-sm);
+    font: inherit; width: 240px;
+  }
+  .toolbar input[type=search]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,108,255,.18); }
+  .toolbar label.switch { display: flex; gap: .35rem; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+  .toolbar .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+
+  /* Table */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  thead th {
+    text-align: left; font-weight: 500; color: var(--muted);
+    font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
+    padding: .65rem 1rem; border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0;
+  }
+  tbody td {
+    padding: .65rem 1rem; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: var(--surface-2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.id { font-variant-numeric: tabular-nums; color: var(--muted); width: 60px; }
+  td.cmd {
+    font-family: var(--mono); font-size: 12.5px;
+    max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  td.prio { font-variant-numeric: tabular-nums; width: 60px; }
+  td.actions { width: 1%; white-space: nowrap; }
+  td.actions button + button { margin-left: .25rem; }
+
+  /* Status pill */
+  .pill {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .15rem .55rem; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .pill::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor;
+  }
+  .pill.queued { color: var(--muted); }
+  .pill.stashed { color: var(--warn); }
+  .pill.running { color: var(--info); animation: pulse 1.8s ease-in-out infinite; }
+  .pill.paused { color: var(--warn); }
+  .pill.done { color: var(--ok); }
+  .pill.failed { color: var(--danger); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+
+  .empty {
+    text-align: center; padding: 3rem 1rem; color: var(--muted);
+  }
+  .empty h3 { margin: 0 0 .3rem; color: var(--text); font-weight: 500; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 1.2rem; right: 1.2rem;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-left: 3px solid var(--danger);
+    padding: .7rem 1rem; border-radius: var(--radius-sm);
+    box-shadow: var(--shadow); max-width: 360px; font-size: 13px;
+    transform: translateY(20px); opacity: 0; pointer-events: none;
+    transition: transform .2s, opacity .2s;
+    z-index: 100;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Modal */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none; transition: opacity .15s;
+    z-index: 50;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    position: fixed; inset: 4% 4% 4% 4%;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(8px) scale(.99);
+    pointer-events: none; transition: opacity .15s, transform .15s;
+    display: flex; flex-direction: column;
+    z-index: 60;
+  }
+  .modal.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .modal header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .8rem 1.1rem; border-bottom: 1px solid var(--border);
+  }
+  .modal header h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .modal header .actions { display: flex; gap: .4rem; align-items: center; }
+  .modal pre {
+    flex: 1; overflow: auto; margin: 0; padding: 1rem 1.1rem;
+    background: var(--surface-2);
+    font: 12.5px/1.55 var(--mono);
+    white-space: pre-wrap; word-break: break-all;
+    color: var(--text);
+  }
+  .modal pre.empty-log { color: var(--muted); font-style: italic; }
+  .modal header input[type=number] {
+    width: 5ch; padding: .25rem .35rem;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); border-radius: var(--radius-sm); font: inherit;
+  }
+
+  @media (max-width: 720px) {
+    form.add { grid-template-columns: 1fr; }
+    td.cmd { max-width: 160px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="app">
+  <h1>pueue <span class="sub">/ dashboard</span></h1>
+  <div class="meta">
+    <span id="health"><span class="dot"></span>connected</span>
+    · <span id="count">0 tasks</span>
+  </div>
+</header>
+
+<div class="card">
+  <form class="add" id="addForm">
+    <div class="field" style="grid-column: 1 / span 1;">
+      <label for="cmd">Command</label>
+      <input type="text" id="cmd" name="command" placeholder="ls -la /tmp" required>
+    </div>
+    <div class="field">
+      <label for="path">Working dir</label>
+      <input type="text" id="path" name="path" placeholder="cwd">
+    </div>
+    <div class="field">
+      <label for="group">Group</label>
+      <input type="text" id="group" name="group" placeholder="default">
+    </div>
+    <div class="field">
+      <label for="prio">Priority</label>
+      <input type="number" id="prio" name="priority">
+    </div>
+    <div class="field">
+      <label for="label">Label</label>
+      <input type="text" id="label" name="label">
+    </div>
+    <div style="display: flex; flex-direction: column; gap: .35rem;">
+      <div class="checks">
+        <label><input type="checkbox" name="stashed"> stashed</label>
+        <label><input type="checkbox" name="start_immediately"> start now</label>
+      </div>
+      <button class="primary" type="submit">Queue task</button>
+    </div>
+  </form>
+</div>
+
+<div class="card" style="margin-top: 1rem;">
+  <div class="toolbar">
+    <input type="search" id="filter" placeholder="Filter command, label, group…">
+    <span class="spacer"></span>
+    <label class="switch"><input type="checkbox" id="auto" checked> auto-refresh 2s</label>
+    <button onclick="refresh()" title="Refresh">↻</button>
+  </div>
+
+  <div id="tableHolder">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Status</th>
+          <th>Command</th>
+          <th>Group</th>
+          <th>Label</th>
+          <th>Prio</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tasks"></tbody>
+    </table>
+    <div id="empty" class="empty" hidden>
+      <h3>No tasks yet</h3>
+      <p>Queue something above to get started.</p>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div id="toast"></div>
+
+<div class="backdrop" id="logBackdrop" onclick="closeLog()"></div>
+<div class="modal" id="logModal" role="dialog" aria-modal="true">
+  <header>
+    <h2 id="logTitle">Log</h2>
+    <div class="actions">
+      <label style="font-size: 12px; color: var(--muted);">lines <input id="logLines" type="number" value="200" min="1"></label>
+      <button onclick="reloadLog()">Reload</button>
+      <button onclick="closeLog()">Close</button>
+    </div>
+  </header>
+  <pre id="logBody"></pre>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let toastTimer = null;
+function toast(msg, kind = 'error') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.borderLeftColor = kind === 'ok' ? 'var(--ok)' : 'var(--danger)';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function statusName(status) {
+  if (typeof status === 'string') return status;
+  if (status && typeof status === 'object') return Object.keys(status)[0] || '?';
+  return '?';
+}
+
+async function api(method, path, body) {
+  const init = { method, headers: {} };
+  if (body !== undefined) {
+    init.headers['content-type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, init);
+  const text = await r.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!r.ok) throw new Error(data && data.error ? data.error : r.statusText);
+  return data;
+}
+
+function setHealth(ok) {
+  const el = $('health');
+  el.innerHTML = ok
+    ? '<span class="dot"></span>connected'
+    : '<span class="dot bad"></span>daemon unreachable';
+}
+
+let allTasks = {};
+
+async function refresh() {
+  try {
+    const data = await api('GET', '/tasks');
+    allTasks = data.tasks || {};
+    render();
+    setHealth(true);
+  } catch (e) {
+    setHealth(false);
+    toast('refresh: ' + e.message);
+  }
+}
+
+function render() {
+  const filter = $('filter').value.trim().toLowerCase();
+  const ids = Object.keys(allTasks).map(Number).sort((a, b) => a - b);
+  const visible = ids.filter(id => {
+    if (!filter) return true;
+    const t = allTasks[id];
+    return (
+      String(t.original_command || t.command || '').toLowerCase().includes(filter) ||
+      String(t.label || '').toLowerCase().includes(filter) ||
+      String(t.group || '').toLowerCase().includes(filter)
+    );
+  });
+
+  $('count').textContent = `${visible.length} of ${ids.length} task${ids.length === 1 ? '' : 's'}`;
+
+  if (ids.length === 0) {
+    $('empty').hidden = false;
+    $('tasks').innerHTML = '';
+    return;
+  }
+  $('empty').hidden = true;
+
+  $('tasks').innerHTML = visible.map(id => {
+    const t = allTasks[id];
+    const s = statusName(t.status);
+    const cls = s.toLowerCase();
+    const cmd = t.original_command || t.command || '';
+    return `<tr>
+      <td class="id">#${id}</td>
+      <td><span class="pill ${cls}">${s}</span></td>
+      <td class="cmd" title="${escapeHtml(cmd)}">${escapeHtml(cmd)}</td>
+      <td>${escapeHtml(t.group || '')}</td>
+      <td>${escapeHtml(t.label || '')}</td>
+      <td class="prio">${t.priority ?? ''}</td>
+      <td class="actions">
+        <button class="icon" onclick="act(${id}, 'start')" title="Start / resume">▶</button>
+        <button class="icon" onclick="act(${id}, 'kill')" title="Kill">■</button>
+        <button class="icon" onclick="act(${id}, 'restart')" title="Restart">↻</button>
+        <button class="icon" onclick="showLog(${id})" title="View log">📜</button>
+        <button class="icon danger" onclick="del(${id})" title="Remove">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function act(id, op) {
+  try {
+    await api('POST', `/tasks/${id}/${op}`);
+    toast(`${op} #${id}`, 'ok');
+    refresh();
+  } catch (e) { toast(`${op} #${id}: ${e.message}`); }
+}
+
+async function del(id) {
+  if (!confirm(`Remove task #${id}?`)) return;
+  try {
+    await api('DELETE', `/tasks/${id}`);
+    toast(`removed #${id}`, 'ok');
+    refresh();
+  } catch (e) { toast(`delete #${id}: ${e.message}`); }
+}
+
+$('addForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const body = { command: fd.get('command').trim() };
+  const v = (k) => (fd.get(k) || '').toString().trim();
+  if (v('path')) body.path = v('path');
+  if (v('group')) body.group = v('group');
+  if (v('priority')) body.priority = Number(v('priority'));
+  if (v('label')) body.label = v('label');
+  body.stashed = !!fd.get('stashed');
+  body.start_immediately = !!fd.get('start_immediately');
+  try {
+    const r = await api('POST', '/tasks', body);
+    toast(`queued #${r.task_id}`, 'ok');
+    e.target.reset();
+    refresh();
+  } catch (err) { toast('add: ' + err.message); }
+});
+
+$('filter').addEventListener('input', render);
+
+let timer = null;
+function tick() {
+  clearInterval(timer);
+  if ($('auto').checked) timer = setInterval(refresh, 2000);
+}
+$('auto').addEventListener('change', tick);
+
+/* Log modal */
+let currentLogId = null;
+async function showLog(id) {
+  currentLogId = id;
+  $('logTitle').textContent = `Task #${id} · log`;
+  $('logModal').classList.add('open');
+  $('logBackdrop').classList.add('open');
+  $('logBody').textContent = 'loading…';
+  $('logBody').classList.add('empty-log');
+  await reloadLog();
+}
+async function reloadLog() {
+  if (currentLogId == null) return;
+  try {
+    const d = await api('GET', `/tasks/${currentLogId}/log?lines=${$('logLines').value}`);
+    const body = $('logBody');
+    if (!d.output) {
+      body.textContent = '(no output yet)';
+      body.classList.add('empty-log');
+    } else {
+      body.textContent = d.output + (d.complete ? '' : '\n\n[output truncated]');
+      body.classList.remove('empty-log');
+      body.scrollTop = body.scrollHeight;
+    }
+  } catch (e) {
+    $('logBody').textContent = 'error: ' + e.message;
+    $('logBody').classList.add('empty-log');
+  }
+}
+function closeLog() {
+  currentLogId = null;
+  $('logModal').classList.remove('open');
+  $('logBackdrop').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLog();
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('filter').focus(); }
+});
+
+refresh().then(tick);
+</script>
+</body>
+</html>
